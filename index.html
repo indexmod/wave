@@ -1,148 +1,29 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="An interactive monochrome contour study. Move across the map to disturb the lines.">
   <title>W A V E</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background-color: #000; font-family: sans-serif; }
-    canvas { display: block; width: 100%; height: 100%; }
-    .controls { display: none; }
-  </style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090909'/%3E%3Cpath d='M4 23C12 23 10 12 19 13s6-6 10-7M4 27c8 0 6-11 15-10s6-6 10-7' fill='none' stroke='%23eee'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="wave.css">
+  <script src="wave.js" defer></script>
 </head>
 <body>
-
-<div class="controls">
-  <label>Line bend: <span id="bendValue">10</span></label>
-  <input type="range" id="bend" min="0" max="50" value="10">
-
-  <label>Line thickness: <span id="thicknessValue">1</span></label>
-  <input type="range" id="thickness" min="1" max="5" value="1">
-
-  <label>Sound tone: <span id="toneValue">200</span>Hz</label>
-  <input type="range" id="tone" min="100" max="1000" value="200">
-
-  <label>Pulse radius: <span id="pulseValue">150</span></label>
-  <input type="range" id="pulse" min="50" max="400" value="150">
-</div>
-
-<canvas id="topoCanvas"></canvas>
-
-<script>
-const canvas = document.getElementById('topoCanvas');
-const ctx = canvas.getContext('2d');
-
-let width = window.innerWidth;
-let height = window.innerHeight;
-canvas.width = width;
-canvas.height = height;
-
-// Случайные значения параметров при загрузке
-let bendAmount = Math.floor(Math.random() * 51);         // 0–50
-let lineThickness = Math.floor(Math.random() * 5) + 1;   // 1–5
-let baseTone = Math.floor(Math.random() * 901) + 100;    // 100–1000
-let pulseRadius = Math.floor(Math.random() * 351) + 50;  // 50–400
-
-let points = [];
-const linesCount = 30;
-let spacing = height / linesCount;
-
-const AudioContext = window.AudioContext || window.webkitAudioContext;
-const audioCtx = new AudioContext();
-
-// Генерация линий
-function generateLines() {
-    points = [];
-    spacing = height / linesCount;
-    for (let i = 0; i < linesCount; i++) {
-        let line = [];
-        for (let x = 0; x <= width; x += 10) {
-            let baseY = i * spacing + Math.sin(x * 0.01 + i) * bendAmount;
-            line.push({x: x, y: baseY, baseY: baseY, offset: 0, lastTouched: 0});
-        }
-        points.push(line);
-    }
-}
-generateLines();
-
-let mouse = {x: width/2, y: height/2, isMoving: false};
-
-window.addEventListener('resize', () => {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
-    generateLines();
-});
-
-function playTone(frequency = 440) {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
-    gain.gain.setValueAtTime(0.02, audioCtx.currentTime);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.1);
-}
-
-canvas.addEventListener('mousemove', (e) => {
-    mouse.x = e.offsetX;
-    mouse.y = e.offsetY;
-    mouse.isMoving = true;
-});
-canvas.addEventListener('touchmove', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    mouse.x = e.touches[0].clientX - rect.left;
-    mouse.y = e.touches[0].clientY - rect.top;
-    mouse.isMoving = true;
-});
-canvas.addEventListener('mouseleave', () => mouse.isMoving = false);
-canvas.addEventListener('touchend', () => mouse.isMoving = false);
-
-function draw() {
-    ctx.clearRect(0, 0, width, height);
-    ctx.lineWidth = lineThickness;
-    ctx.strokeStyle = '#00ffcc';
-
-    const now = performance.now();
-
-    points.forEach(line => {
-        ctx.beginPath();
-        line.forEach((p, i) => {
-            let dx = p.x - mouse.x;
-            let dy = p.baseY - mouse.y;
-            let dist = Math.sqrt(dx*dx + dy*dy);
-            let influence = Math.max(pulseRadius - dist, 0) * 0.15;
-
-            if (mouse.isMoving && influence > 0.5) {
-                if (now - p.lastTouched > 100) {
-                    const freq = baseTone + (p.baseY / height) * 600;
-                    playTone(freq);
-                    p.lastTouched = now;
-                }
-                p.offset = influence * Math.sin(dist * 0.05);
-            }
-
-            p.offset *= 0.9;
-            let ny = p.baseY + p.offset;
-
-            if (i === 0) {
-                ctx.moveTo(p.x, ny);
-            } else {
-                ctx.lineTo(p.x, ny);
-            }
-        });
-        ctx.stroke();
-    });
-
-    requestAnimationFrame(draw);
-}
-
-draw();
-</script>
-
+  <main class="plate" aria-labelledby="title">
+    <div class="grid" aria-hidden="true"></div>
+    <canvas id="topoCanvas" aria-hidden="true"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+    <header class="legend">
+      <div class="index"><span>ANDR-O-DEI</span><span>FIG. 01</span></div>
+      <h1 id="title">WAVE</h1>
+      <p>Contour study</p>
+    </header>
+    <div class="cross cross-one" aria-hidden="true"></div>
+    <div class="cross cross-two" aria-hidden="true"></div>
+    <div class="cross cross-three" aria-hidden="true"></div>
+    <button class="sound" type="button" aria-pressed="false" hidden>Sound</button>
+  </main>
 </body>
 </html>
